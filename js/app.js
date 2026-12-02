@@ -56,7 +56,7 @@ function syncPhone(){
   const p1=dispNumber(S.phone||DEFAULT_PHONE);
   const wa=waNumber(S.phone||DEFAULT_PHONE);
   document.querySelectorAll("[data-wa]").forEach(a=>{a.href="https://wa.me/"+wa});
-  document.querySelectorAll("[data-tel]").forEach(a=>{a.href="tel:"+p1;a.textContent=p1});
+  document.querySelectorAll("[data-tel]").forEach(a=>{a.href="tel:"+p1;a.textContent=(a.dataset.icon||"")+p1});
   const p2=toEnDigits(S.phone2||"").replace(/^\+/,"");
   const w2=$("#ph2Wrap"),a2=$("[data-tel2]");
   if(w2&&a2){
@@ -90,16 +90,25 @@ const addCart=(k,p)=>{
 
 /* ---- Item Customization Modal (#saD) ---- */
 const SUGAR_OPTS=["سادة","على الريحة","مظبوط","مانو","زيادة"];
+const parseExt=s=>{
+  const m=String(s).match(/^(.+?)\s*[:=]\s*([\d٠-٩]+(?:\.\d+)?)$/);
+  if(!m)return{name:String(s).trim(),price:0};
+  const en=m[2].replace(/[٠-٩]/g,d=>"0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]);
+  return{name:m[1].trim(),price:+en||0};
+};
 function openPick(P){pend=P;pkDraw();$("#saD").showModal()}
 function add(D){
   const p=+D.p,s=+D.s||0;
-  const ing=D.r?D.r.split(/[+،,]/).map(x=>x.trim()).filter(Boolean):[];
+  const ext=D.r?D.r.split(/[+،,]/).map(x=>x.trim()).filter(Boolean):[];
+  const afterSauce=(n,pr)=>{
+    if(ext.length)openPick({n,p:pr,mode:"r",s:0,sel:[],list:ext});
+    else addCart(n,pr);
+  };
   const go=pre=>{
     const n=D.n+(pre?" ("+pre+")":"");
-    if(s<0)openPick({n,p,mode:"x",s,sel:[],list:S.sauces.map(x=>x[0])});
-    else if(s>0)openPick({n,p,mode:"m",s,sel:[],list:S.msauces.map(x=>x[0])});
-    else if(ing.length)openPick({n,p,mode:"r",s:0,sel:[],list:ing});
-    else addCart(n,p);
+    if(s<0)openPick({n,p,mode:"x",s,sel:[],list:S.sauces.map(x=>x[0]),next:afterSauce});
+    else if(s>0)openPick({n,p,mode:"m",s,sel:[],list:S.msauces.map(x=>x[0]),next:afterSauce});
+    else afterSauce(n,p);
   };
   if(D.sp==="1")openPick({n:D.n,p,mode:"s",sel:[],list:SUGAR_OPTS,next:go});
   else go("");
@@ -107,14 +116,16 @@ function add(D){
 function pkDraw(){
   const P=pend,m=P.mode;
   const need=m==="m"?Math.min(P.s,P.list.length):m==="x"||m==="s"?1:0,c=P.sel.length;
+  const extSum=m==="r"?P.sel.reduce((sum,v)=>sum+parseExt(v).price,0):0;
   const t=m==="s"?P.n+" — اختار السكر":
-    m==="r"?P.n+" — عايز تشيل حاجة؟ (اختياري)":
+    m==="r"?P.n+" — إضافات مخصصة (اختياري)"+(extSum?" (+"+extSum+" جنيه)":""):
     m==="x"?P.n+" — اختار أي عدد، "+P.p+" جنيه لكل صوص ("+c+" = "+c*P.p+" جنيه)":
     P.n+" — اختار "+need+" صوص ("+c+"/"+need+")";
   const x=P.list.map(v=>{
     const count=P.sel.filter(item=>item===v).length;
     const on=count>0;
-    return `<button class="chip" data-sa="${esc(v)}" aria-pressed="${on}">${esc(v)}${count>0&&m!=="r"&&m!=="s"?` (${ar(count)})`:""}</button>`+(m==="x"&&count>0?`<button class="chip" data-sd="${esc(v)}" aria-label="شيل ${esc(v)}">−</button>`:"");
+    const lbl=m==="r"?(()=>{const o=parseExt(v);return esc(o.name)+(o.price?` (+${ar(o.price)} ج)`:"")})():esc(v);
+    return `<button class="chip" type="button" data-sa="${esc(v)}" aria-pressed="${on}">${lbl}${count>0&&m!=="r"&&m!=="s"?` (${ar(count)})`:""}</button>`+(m==="x"&&count>0?`<button class="chip" type="button" data-sd="${esc(v)}" aria-label="شيل ${esc(v)}">−</button>`:"");
   }).join("");
   $("#saT").textContent=ar(t);
   $("#saL").innerHTML=x;
@@ -275,7 +286,7 @@ function admDraw(){
   }
   const f=(i,k,v,x="")=>`<input data-i="${i}" data-k="${k}" value="${esc(v)}"${x}>`,N=' type="number"';
   $("#admBody").innerHTML=(adm===OF?S.offers.map((o,i)=>`<div class="of">${o.img?`<img class="th" src="${src(o)}" alt="">`:""}<div class="ar">${f(i,"n",o.n,' placeholder="اسم العرض"')}${f(i,"p",o.p,N+' placeholder="السعر"')}${f(i,"s",o.s||0,N+' placeholder="عدد الصوص"')}${f(i,"sp",o.sp||0,N+' placeholder="سكر؟ (1=نعم)"')}</div><div class="ar">${f(i,"d",o.d||"",' placeholder="الوصف"')}</div><div class="ar"><input type="file" accept="image/*" data-up="${i}">${o.img?`<button data-rm="${i}">شيل الصورة</button>`:""}<button data-del="${i}">حذف العرض</button></div></div>`).join(""):
-    rows().map((r,i)=>`<div class="ar">${adm!==AR&&adm!==SA&&adm!==MSA?pic(r[7]):""}${f(i,0,r[0],' placeholder="الاسم بالعربي"')}${adm===AR?f(i,1,r[1],N+' placeholder="الرسوم"'):adm===SA||adm===MSA?"":f(i,1,r[1],' placeholder="الاسم بالإنجليزي / الوصف"')+f(i,2,r[2],N+' placeholder="السعر"')+f(i,3,r[3]||0,N+' placeholder="صوص (-1=حر)" title="عدد الصوصات المضمنة. -1 = الزبون يختار أي عدد والسعر لكل صوص"')+f(i,4,r[4]||"",' placeholder="مكونات قابلة للإزالة بـ +"')+f(i,6,r[6]||0,N+' placeholder="سكر؟ (1=نعم)"')+`<input type="file" accept="image/*" data-up="${i}">`+(r[7]?`<button data-rm="${i}">شيل الصورة</button>`:"")}<button data-del="${i}" aria-label="حذف">×</button></div>`).join(""))+
+    rows().map((r,i)=>`<div class="ar">${adm!==AR&&adm!==SA&&adm!==MSA?pic(r[7]):""}${f(i,0,r[0],' placeholder="الاسم بالعربي"')}${adm===AR?f(i,1,r[1],N+' placeholder="الرسوم"'):adm===SA||adm===MSA?"":f(i,1,r[1],' placeholder="الاسم بالإنجليزي / الوصف"')+f(i,2,r[2],N+' placeholder="السعر"')+f(i,3,r[3]||0,N+' placeholder="صوص (-1=حر)" title="عدد الصوصات المضمنة. -1 = الزبون يختار أي عدد والسعر لكل صوص"')+f(i,4,r[4]||"",' placeholder="إضافات مخصصة (مثال: مكسرات:30 + ايس كريم:20)" title="افصل الإضافات بـ +، ولو ليها سعر اكتب :السعر"')+f(i,6,r[6]||0,N+' placeholder="سكر؟ (1=نعم)"')+`<input type="file" accept="image/*" data-up="${i}">`+(r[7]?`<button data-rm="${i}">شيل الصورة</button>`:"")}<button data-del="${i}" aria-label="حذف">×</button></div>`).join(""))+
     '<button class="btn" data-new="1">+ إضافة</button>';
 }
 
@@ -394,14 +405,21 @@ $("#saOk").onclick=()=>{
   const P=pend;
   if(P.mode==="s"){const nx=P.next,v=P.sel[0];$("#saD").close();nx(v);return}
   let k=P.n,pr=P.p;
-  if(P.mode==="r"){if(P.sel.length)k+=" [من غير: "+P.sel.join(" + ")+"]"}
-  else{
+  if(P.mode==="r"){
+    if(P.sel.length){
+      const ex=P.sel.map(parseExt);
+      pr+=ex.reduce((s,o)=>s+o.price,0);
+      k+=" [إضافات: "+ex.map(o=>o.name).join(" + ")+"]";
+    }
+  }else{
     const counts={};P.sel.forEach(v=>counts[v]=(counts[v]||0)+1);
     const selFormatted=Object.entries(counts).map(([v,cnt])=>cnt>1?v+" (×"+cnt+")":v);
     k+=" ["+selFormatted.join(" + ")+"]";
     if(P.mode==="x")pr=P.p*P.sel.length;
   }
-  addCart(k,pr);$("#saD").close();
+  $("#saD").close();
+  if(P.next)P.next(k,pr);
+  else addCart(k,pr);
 };
 $("#saX").onclick=()=>$("#saD").close();
 
