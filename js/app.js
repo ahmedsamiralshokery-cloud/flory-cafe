@@ -137,8 +137,7 @@ function pkDraw(){
 }
 
 /* ---- Menu Rendering & Search ---- */
-const renderItem=([n,d,p,s,ing,g,sp,im],catTag="")=>`<li>${pic(im)}<div>${catTag?`<span class="cat-tag">${esc(catTag)}</span><br>`:""}<b>${ar(esc(n))}</b>${d?`<small>${ar(esc(d))}</small>`:""}</div><span class="pr">${ar(p)} جنيه</span><button class="add" data-n="${esc(n)}" data-p="${p}" data-s="${s||0}" data-g="${g||""}" data-r="${esc(ing||"")}" data-el="${esc(r[8]||"")}" data-sp="${sp?1:0}" aria-label="أضف ${esc(n)}">+</button></li>`;
-
+const renderItem=([n,d,p,s,ing,g,sp,im,elLabel],catTag="")=>`<li>${pic(im)}<div>${catTag?`<span class="cat-tag">${esc(catTag)}</span><br>`:""}<b>${ar(esc(n))}</b>${d?`<small>${ar(esc(d))}</small>`:""}</div><span class="pr">${ar(p)} جنيه</span><button class="add" data-n="${esc(n)}" data-p="${p}" data-s="${s||0}" data-g="${g||""}" data-r="${esc(ing||"")}" data-el="${esc(elLabel||"")}" data-sp="${sp?1:0}" aria-label="أضف ${esc(n)}">+</button></li>`;
 function show(c){
   cur=c;
   const cImgUrl=(S.customCIMG&&S.customCIMG[c])||"";
