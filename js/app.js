@@ -98,10 +98,10 @@ const parseExt=s=>{
 };
 function openPick(P){pend=P;pkDraw();$("#saD").showModal()}
 function add(D){
-  const p=+D.p,s=+D.s||0,extMax=+D.g||0;
+  const p=+D.p,s=+D.s||0,extMax=+D.g||0,elLabel=(D.el||"").trim()||"إضافات";
   const ext=D.r?D.r.split(/[+،,]/).map(x=>x.trim()).filter(Boolean):[];
   const afterSauce=(n,pr)=>{
-    if(ext.length)openPick({n,p:pr,mode:"r",s:0,max:extMax,sel:[],list:ext});
+    if(ext.length)openPick({n,p:pr,mode:"r",s:0,max:extMax,elLabel,sel:[],list:ext});
     else addCart(n,pr);
   };
   const go=pre=>{
@@ -118,7 +118,8 @@ function pkDraw(){
   const need=m==="m"?Math.min(P.s,P.list.length):m==="x"||m==="s"?1:0,c=P.sel.length;
   const extSum=m==="r"?P.sel.reduce((sum,v)=>sum+parseExt(v).price,0):0;
   const atMax=m==="r"&&P.max>0&&c>=P.max;
-  const rHdr=P.max>0?`إضافات مخصصة (حتى ${P.max} — ${c}/${P.max})`:"إضافات مخصصة (اختياري)";
+  const lbl=P.elLabel||"إضافات مخصصة";
+  const rHdr=P.max>0?`${lbl} (حتى ${P.max} — ${c}/${P.max})`:`${lbl} (اختياري)`;
   const t=m==="s"?P.n+" — اختار السكر":
     m==="r"?P.n+" — "+rHdr+(extSum?" (+"+extSum+" جنيه)":""):
     m==="x"?P.n+" — اختار أي عدد، "+P.p+" جنيه لكل صوص ("+c+" = "+c*P.p+" جنيه)":
@@ -136,7 +137,7 @@ function pkDraw(){
 }
 
 /* ---- Menu Rendering & Search ---- */
-const renderItem=([n,d,p,s,ing,g,sp,im],catTag="")=>`<li>${pic(im)}<div>${catTag?`<span class="cat-tag">${esc(catTag)}</span><br>`:""}<b>${ar(esc(n))}</b>${d?`<small>${ar(esc(d))}</small>`:""}</div><span class="pr">${ar(p)} جنيه</span><button class="add" data-n="${esc(n)}" data-p="${p}" data-s="${s||0}" data-g="${g||""}" data-r="${esc(ing||"")}" data-sp="${sp?1:0}" aria-label="أضف ${esc(n)}">+</button></li>`;
+const renderItem=([n,d,p,s,ing,g,sp,im],catTag="")=>`<li>${pic(im)}<div>${catTag?`<span class="cat-tag">${esc(catTag)}</span><br>`:""}<b>${ar(esc(n))}</b>${d?`<small>${ar(esc(d))}</small>`:""}</div><span class="pr">${ar(p)} جنيه</span><button class="add" data-n="${esc(n)}" data-p="${p}" data-s="${s||0}" data-g="${g||""}" data-r="${esc(ing||"")}" data-el="${esc(r[8]||"")}" data-sp="${sp?1:0}" aria-label="أضف ${esc(n)}">+</button></li>`;
 
 function show(c){
   cur=c;
@@ -289,7 +290,7 @@ function admDraw(){
   }
   const f=(i,k,v,x="")=>`<input data-i="${i}" data-k="${k}" value="${esc(v)}"${x}>`,N=' type="number"';
   $("#admBody").innerHTML=(adm===OF?S.offers.map((o,i)=>`<div class="of">${o.img?`<img class="th" src="${src(o)}" alt="">`:""}<div class="ar">${f(i,"n",o.n,' placeholder="اسم العرض"')}${f(i,"p",o.p,N+' placeholder="السعر"')}${f(i,"s",o.s||0,N+' placeholder="عدد الصوص"')}${f(i,"sp",o.sp||0,N+' placeholder="سكر؟ (1=نعم)"')}</div><div class="ar">${f(i,"d",o.d||"",' placeholder="الوصف"')}</div><div class="ar"><input type="file" accept="image/*" data-up="${i}">${o.img?`<button data-rm="${i}">شيل الصورة</button>`:""}<button data-del="${i}">حذف العرض</button></div></div>`).join(""):
-    rows().map((r,i)=>`<div class="ar">${adm!==AR&&adm!==SA&&adm!==MSA?pic(r[7]):""}${f(i,0,r[0],' placeholder="الاسم بالعربي"')}${adm===AR?f(i,1,r[1],N+' placeholder="الرسوم"'):adm===SA||adm===MSA?"":f(i,1,r[1],' placeholder="الاسم بالإنجليزي / الوصف"')+f(i,2,r[2],N+' placeholder="السعر"')+f(i,3,r[3]||0,N+' placeholder="صوص (-1=حر)" title="عدد الصوصات المضمنة. -1 = الزبون يختار أي عدد والسعر لكل صوص"')+f(i,4,r[4]||"",' placeholder="إضافات مخصصة (مثال: مكسرات:30 + ايس كريم:20)" title="افصل الإضافات بـ +، ولو ليها سعر اكتب :السعر"')+f(i,5,r[5]||0,N+' placeholder="حد الإضافات (0=مفتوح)" title="أقصى عدد مرات يقدر الزبون يختار فيه من الإضافات المخصصة (0 = مفتوح)"')+f(i,6,r[6]||0,N+' placeholder="سكر؟ (1=نعم)"')+`<input type="file" accept="image/*" data-up="${i}">`+(r[7]?`<button data-rm="${i}">شيل الصورة</button>`:"")}<button data-del="${i}" aria-label="حذف">×</button></div>`).join(""))+
+    rows().map((r,i)=>`<div class="ar">${adm!==AR&&adm!==SA&&adm!==MSA?pic(r[7]):""}${f(i,0,r[0],' placeholder="الاسم بالعربي"')}${adm===AR?f(i,1,r[1],N+' placeholder="الرسوم"'):adm===SA||adm===MSA?"":f(i,1,r[1],' placeholder="الاسم بالإنجليزي / الوصف"')+f(i,2,r[2],N+' placeholder="السعر"')+f(i,3,r[3]||0,N+' placeholder="صوص (-1=حر)" title="عدد الصوصات المضمنة. -1 = الزبون يختار أي عدد والسعر لكل صوص"')+f(i,4,r[4]||"",' placeholder="إضافات مخصصة (مثال: مكسرات:30 + ايس كريم:20)" title="افصل الإضافات بـ +، ولو ليها سعر اكتب :السعر"')+f(i,5,r[5]||0,N+' placeholder="حد الإضافات (0=مفتوح)" title="أقصى عدد مرات يقدر الزبون يختار فيه من الإضافات المخصصة (0 = مفتوح)"')+f(i,6,r[6]||0,N+' placeholder="سكر؟ (1=نعم)"')+f(i,8,r[8]||"",' placeholder="اسم الإضافات (مثال: إضافات أو نكهات)" title="الاسم اللي بيظهر في نافذة الاختيار والطلب (الافتراضي: إضافات)"')+`<input type="file" accept="image/*" data-up="${i}">`+(r[7]?`<button data-rm="${i}">شيل الصورة</button>`:"")}<button data-del="${i}" aria-label="حذف">×</button></div>`).join(""))+
     '<button class="btn" data-new="1">+ إضافة</button>';
 }
 
@@ -413,7 +414,7 @@ $("#saOk").onclick=()=>{
       const ex=P.sel.map(parseExt);
       pr+=ex.reduce((s,o)=>s+o.price,0);
       const cnts={};ex.forEach(o=>cnts[o.name]=(cnts[o.name]||0)+1);
-      k+=" [إضافات: "+Object.entries(cnts).map(([nm,cn])=>cn>1?nm+" (×"+cn+")":nm).join(" + ")+"]";
+      k+=" ["+(P.elLabel||"إضافات")+": "+Object.entries(cnts).map(([nm,cn])=>cn>1?nm+" (×"+cn+")":nm).join(" + ")+"]";
     }
   }else{
     const counts={};P.sel.forEach(v=>counts[v]=(counts[v]||0)+1);
