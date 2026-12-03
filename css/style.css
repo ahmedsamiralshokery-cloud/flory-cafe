@@ -78,7 +78,7 @@ header .w{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:.5rem;
+  gap:.1.25rem;
   min-height:var(--hdr-h);
   padding-block:.4rem
 }
